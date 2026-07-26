@@ -90,12 +90,14 @@ module.exports = {
         start: eventTimeSchema,
         end: eventTimeSchema,
         attendees: z.array(z.string().email()).optional().default([]),
+        addMeetLink: z.boolean().optional().default(false),
       }),
-      outputSchema: z.object({ eventId: z.string(), htmlLink: z.string().optional() }),
+      outputSchema: z.object({ eventId: z.string(), htmlLink: z.string().optional(), meetLink: z.string().optional() }),
       handler: async ({ connection, input }) => {
         const calendar = calendarClient(connection);
         const res = await calendar.events.insert({
           calendarId: input.calendarId,
+          conferenceDataVersion: input.addMeetLink ? 1 : 0,
           requestBody: {
             summary: input.summary,
             description: input.description,
@@ -103,9 +105,17 @@ module.exports = {
             start: input.start,
             end: input.end,
             attendees: input.attendees.map((email) => ({ email })),
+            ...(input.addMeetLink ? {
+              conferenceData: {
+                createRequest: {
+                  requestId: `meet-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+                  conferenceSolutionKey: { type: 'hangoutsMeet' },
+                },
+              },
+            } : {}),
           },
         });
-        return { eventId: res.data.id, htmlLink: res.data.htmlLink };
+        return { eventId: res.data.id, htmlLink: res.data.htmlLink, meetLink: res.data.hangoutLink };
       },
     },
 
@@ -118,13 +128,27 @@ module.exports = {
         location: z.string().optional(),
         start: eventTimeSchema.optional(),
         end: eventTimeSchema.optional(),
+        addMeetLink: z.boolean().optional(),
       }),
-      outputSchema: z.object({ success: z.boolean() }),
+      outputSchema: z.object({ success: z.boolean(), meetLink: z.string().optional() }),
       handler: async ({ connection, input }) => {
         const calendar = calendarClient(connection);
-        const { calendarId, eventId, ...patch } = input;
-        await calendar.events.patch({ calendarId, eventId, requestBody: patch });
-        return { success: true };
+        const { calendarId, eventId, addMeetLink, ...patch } = input;
+        if (addMeetLink) {
+          patch.conferenceData = {
+            createRequest: {
+              requestId: `meet-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+              conferenceSolutionKey: { type: 'hangoutsMeet' },
+            },
+          };
+        }
+        const res = await calendar.events.patch({
+          calendarId,
+          eventId,
+          conferenceDataVersion: addMeetLink ? 1 : 0,
+          requestBody: patch,
+        });
+        return { success: true, meetLink: res.data.hangoutLink };
       },
     },
 

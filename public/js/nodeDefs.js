@@ -409,6 +409,7 @@ const NODE_DEFS = {
         { name: 'startDateTime', label: 'Start date/time', path: 'start.dateTime' },
         { name: 'endDateTime', label: 'End date/time', path: 'end.dateTime' },
         { name: 'attendees', label: 'Attendee emails (comma separated)', parse: 'csv' },
+        { name: 'addMeetLink', label: 'Add Google Meet video call', type: 'checkbox' },
       ],
         outputFields: [
           { label: 'Event ID', path: 'id' },
@@ -416,6 +417,7 @@ const NODE_DEFS = {
           { label: 'Start', path: 'start.dateTime' },
           { label: 'End', path: 'end.dateTime' },
           { label: 'HTML Link', path: 'htmlLink' },
+          { label: 'Meet Link', path: 'meetLink' },
         ],
       },
       { id: 'updateEvent', label: 'Update event', fields: [
@@ -423,12 +425,14 @@ const NODE_DEFS = {
         { name: 'summary', label: 'Summary' },
         { name: 'startDateTime', label: 'Start date/time', path: 'start.dateTime' },
         { name: 'endDateTime', label: 'End date/time', path: 'end.dateTime' },
+        { name: 'addMeetLink', label: 'Add Google Meet video call', type: 'checkbox' },
       ],
         outputFields: [
           { label: 'Event ID', path: 'id' },
           { label: 'Summary', path: 'summary' },
           { label: 'Start', path: 'start.dateTime' },
           { label: 'End', path: 'end.dateTime' },
+          { label: 'Meet Link', path: 'meetLink' },
         ],
       },
       { id: 'deleteEvent', label: 'Delete event', fields: [

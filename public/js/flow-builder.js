@@ -573,9 +573,27 @@ function setPath(obj, path, value) {
 
 function parseFieldValue(f, raw) {
   if (f.type === 'number') return raw === '' ? undefined : Number(raw);
+  if (f.type === 'datetime-local') return datetimeLocalToRFC3339(raw);
   if (f.parse === 'csv') return raw.split(',').map(s => s.trim()).filter(Boolean);
   if (f.parse === 'json') { try { return JSON.parse(raw); } catch { return raw; } }
   return raw;
+}
+
+// Converts a <input type="datetime-local"> value (e.g. "2026-07-15T09:00",
+// always in the browser's local time, no offset) into a full RFC3339 string
+// with that local timezone's offset appended, e.g. "2026-07-15T09:00:00+05:30".
+// This is what Google Calendar's API requires for dateTime fields.
+function datetimeLocalToRFC3339(raw) {
+  if (!raw) return raw;
+  const d = new Date(raw);
+  if (isNaN(d.getTime())) return raw;
+  const pad = (n) => String(n).padStart(2, '0');
+  const offsetMin = -d.getTimezoneOffset();
+  const sign = offsetMin >= 0 ? '+' : '-';
+  const abs = Math.abs(offsetMin);
+  const offset = `${sign}${pad(Math.floor(abs / 60))}:${pad(abs % 60)}`;
+  const withSeconds = raw.length === 16 ? `${raw}:00` : raw; // "...T09:00" -> "...T09:00:00"
+  return `${withSeconds}${offset}`;
 }
 
 function renderProps() {
@@ -653,7 +671,7 @@ function renderProps() {
     return `<div class="pfield">
       <label>${f.label}</label>
       <div class="pfield-input-row">
-        <input type="${f.type === 'number' ? 'number' : 'text'}" data-prop-field="${f.name}" placeholder="${f.placeholder || ''}" value="${val}" />
+        <input type="${f.type === 'number' ? 'number' : (f.type === 'date' || f.type === 'datetime-local') ? f.type : 'text'}" data-prop-field="${f.name}" placeholder="${f.placeholder || ''}" value="${val}" />
         ${varPickerHtml(f.name, upstreamSteps)}
       </div>
     </div>`;

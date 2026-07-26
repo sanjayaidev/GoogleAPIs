@@ -19,11 +19,15 @@ function calendarClient(connection) {
   return google.calendar({ version: 'v3', auth: getOAuthClient(connection) });
 }
 
+const DATE_ONLY_RE = /^\d{4}-\d{2}-\d{2}$/; // YYYY-MM-DD
+const DATE_TIME_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/; // RFC3339
+
 const eventTimeSchema = z.object({
-  dateTime: z.string().optional(), // RFC3339, e.g. 2026-07-15T09:00:00-07:00
-  date: z.string().optional(), // YYYY-MM-DD for all-day events
+  dateTime: z.string().regex(DATE_TIME_RE, 'dateTime must be RFC3339, e.g. 2026-07-15T09:00:00-07:00').optional(),
+  date: z.string().regex(DATE_ONLY_RE, 'date must be YYYY-MM-DD, e.g. 2026-07-15').optional(),
   timeZone: z.string().optional(),
-}).refine((v) => v.dateTime || v.date, { message: 'Provide either dateTime or date' });
+}).refine((v) => v.dateTime || v.date, { message: 'Provide either dateTime or date' })
+  .refine((v) => !(v.dateTime && v.date), { message: 'Provide only one of dateTime or date, not both' });
 
 module.exports = {
   provider: 'google',

@@ -244,8 +244,8 @@ const ACTION_FIELDS = {
   listCalendars: [],
   listEvents: [
     {name:'calendarId', label:'Select Calendar', type:'resource', resourceType:'calendar'},
-    {name:'timeMin', label:'Time min (RFC3339)', placeholder:'2026-07-12T00:00:00Z'},
-    {name:'timeMax', label:'Time max (RFC3339)', placeholder:'2026-07-19T00:00:00Z'},
+    {name:'timeMin', label:'Time min', type:'datetime-local'},
+    {name:'timeMax', label:'Time max', type:'datetime-local'},
     {name:'maxResults', label:'Max results', placeholder:'10', type:'number'},
     {name:'query', label:'Search query'},
   ],
@@ -254,12 +254,12 @@ const ACTION_FIELDS = {
     {name:'summary', label:'Summary'},
     {name:'description', label:'Description', textarea:true},
     {name:'location', label:'Location'},
-    {name:'startDateTime', label:'Start date/time (RFC3339)', path:'start.dateTime', placeholder:'2026-07-15T09:00:00-07:00'},
-    {name:'startDate', label:'...or start date (all-day)', path:'start.date', placeholder:'2026-07-15'},
-    {name:'startTimeZone', label:'Start time zone', path:'start.timeZone', placeholder:'America/Los_Angeles'},
-    {name:'endDateTime', label:'End date/time (RFC3339)', path:'end.dateTime', placeholder:'2026-07-15T10:00:00-07:00'},
-    {name:'endDate', label:'...or end date (all-day)', path:'end.date', placeholder:'2026-07-15'},
-    {name:'endTimeZone', label:'End time zone', path:'end.timeZone', placeholder:'America/Los_Angeles'},
+    {name:'startDateTime', label:'Start date/time', path:'start.dateTime', type:'datetime-local'},
+    {name:'startDate', label:'...or start date (all-day)', path:'start.date', type:'date'},
+    {name:'startTimeZone', label:'Start time zone (optional)', path:'start.timeZone', placeholder:'America/Los_Angeles'},
+    {name:'endDateTime', label:'End date/time', path:'end.dateTime', type:'datetime-local'},
+    {name:'endDate', label:'...or end date (all-day)', path:'end.date', type:'date'},
+    {name:'endTimeZone', label:'End time zone (optional)', path:'end.timeZone', placeholder:'America/Los_Angeles'},
     {name:'attendees', label:'Attendee emails (comma separated)', parse:'csv'},
     {name:'addMeetLink', label:'Add Google Meet video call', type:'checkbox'},
   ],
@@ -269,12 +269,12 @@ const ACTION_FIELDS = {
     {name:'summary', label:'Summary'},
     {name:'description', label:'Description', textarea:true},
     {name:'location', label:'Location'},
-    {name:'startDateTime', label:'Start date/time (RFC3339)', path:'start.dateTime'},
-    {name:'startDate', label:'...or start date (all-day)', path:'start.date'},
-    {name:'startTimeZone', label:'Start time zone', path:'start.timeZone'},
-    {name:'endDateTime', label:'End date/time (RFC3339)', path:'end.dateTime'},
-    {name:'endDate', label:'...or end date (all-day)', path:'end.date'},
-    {name:'endTimeZone', label:'End time zone', path:'end.timeZone'},
+    {name:'startDateTime', label:'Start date/time', path:'start.dateTime', type:'datetime-local'},
+    {name:'startDate', label:'...or start date (all-day)', path:'start.date', type:'date'},
+    {name:'startTimeZone', label:'Start time zone (optional)', path:'start.timeZone'},
+    {name:'endDateTime', label:'End date/time', path:'end.dateTime', type:'datetime-local'},
+    {name:'endDate', label:'...or end date (all-day)', path:'end.date', type:'date'},
+    {name:'endTimeZone', label:'End time zone (optional)', path:'end.timeZone'},
     {name:'addMeetLink', label:'Add Google Meet video call', type:'checkbox'},
   ],
   deleteEvent: [
@@ -409,11 +409,29 @@ function setPath(obj, path, value) {
 
 function parseFieldValue(f, rawValue) {
   if (f.type === 'number') return rawValue === '' ? undefined : Number(rawValue);
+  if (f.type === 'datetime-local') return datetimeLocalToRFC3339(rawValue);
   if (f.parse === 'csv') return rawValue.split(',').map(s => s.trim()).filter(Boolean);
   if (f.parse === 'json') {
     try { return JSON.parse(rawValue); } catch (e) { return rawValue; }
   }
   return rawValue;
+}
+
+// Converts a <input type="datetime-local"> value (e.g. "2026-07-15T09:00",
+// always in the browser's local time, no offset) into a full RFC3339 string
+// with that local timezone's offset appended, e.g. "2026-07-15T09:00:00+05:30".
+// This is what Google Calendar's API requires for dateTime fields.
+function datetimeLocalToRFC3339(rawValue) {
+  if (!rawValue) return rawValue;
+  const d = new Date(rawValue);
+  if (isNaN(d.getTime())) return rawValue;
+  const pad = (n) => String(n).padStart(2, '0');
+  const offsetMin = -d.getTimezoneOffset();
+  const sign = offsetMin >= 0 ? '+' : '-';
+  const abs = Math.abs(offsetMin);
+  const offset = `${sign}${pad(Math.floor(abs / 60))}:${pad(abs % 60)}`;
+  const withSeconds = rawValue.length === 16 ? `${rawValue}:00` : rawValue; // "...T09:00" -> "...T09:00:00"
+  return `${withSeconds}${offset}`;
 }
 
 // Reads form-field elements (by DOM id `${idPrefix}_${f.name}`) into a

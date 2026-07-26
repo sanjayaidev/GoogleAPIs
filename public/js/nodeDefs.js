@@ -392,7 +392,7 @@ const NODE_DEFS = {
       },
       { id: 'listEvents', label: 'List events', fields: [
         { name: 'calendarId', label: 'Select Calendar', type: 'resource', resourceType: 'calendar', placeholder: 'primary' },
-        { name: 'timeMin', label: 'Time min (RFC3339)' }, { name: 'timeMax', label: 'Time max (RFC3339)' },
+        { name: 'timeMin', label: 'Time min', type: 'datetime-local' }, { name: 'timeMax', label: 'Time max', type: 'datetime-local' },
         { name: 'maxResults', label: 'Max results', type: 'number' }, { name: 'query', label: 'Search query' },
       ],
         outputFields: [
@@ -406,8 +406,8 @@ const NODE_DEFS = {
         { name: 'calendarId', label: 'Select Calendar', type: 'resource', resourceType: 'calendar', placeholder: 'primary' },
         { name: 'summary', label: 'Summary' }, { name: 'description', label: 'Description', type: 'textarea' },
         { name: 'location', label: 'Location' },
-        { name: 'startDateTime', label: 'Start date/time', path: 'start.dateTime' },
-        { name: 'endDateTime', label: 'End date/time', path: 'end.dateTime' },
+        { name: 'startDateTime', label: 'Start date/time', path: 'start.dateTime', type: 'datetime-local' },
+        { name: 'endDateTime', label: 'End date/time', path: 'end.dateTime', type: 'datetime-local' },
         { name: 'attendees', label: 'Attendee emails (comma separated)', parse: 'csv' },
         { name: 'addMeetLink', label: 'Add Google Meet video call', type: 'checkbox' },
       ],
@@ -423,8 +423,8 @@ const NODE_DEFS = {
       { id: 'updateEvent', label: 'Update event', fields: [
         { name: 'calendarId', label: 'Select Calendar', type: 'resource', resourceType: 'calendar', placeholder: 'primary' }, { name: 'eventId', label: 'Event ID' },
         { name: 'summary', label: 'Summary' },
-        { name: 'startDateTime', label: 'Start date/time', path: 'start.dateTime' },
-        { name: 'endDateTime', label: 'End date/time', path: 'end.dateTime' },
+        { name: 'startDateTime', label: 'Start date/time', path: 'start.dateTime', type: 'datetime-local' },
+        { name: 'endDateTime', label: 'End date/time', path: 'end.dateTime', type: 'datetime-local' },
         { name: 'addMeetLink', label: 'Add Google Meet video call', type: 'checkbox' },
       ],
         outputFields: [

@@ -261,6 +261,7 @@ const ACTION_FIELDS = {
     {name:'endDate', label:'...or end date (all-day)', path:'end.date', placeholder:'2026-07-15'},
     {name:'endTimeZone', label:'End time zone', path:'end.timeZone', placeholder:'America/Los_Angeles'},
     {name:'attendees', label:'Attendee emails (comma separated)', parse:'csv'},
+    {name:'addMeetLink', label:'Add Google Meet video call', type:'checkbox'},
   ],
   updateEvent: [
     {name:'calendarId', label:'Select Calendar', type:'resource', resourceType:'calendar', placeholder:'primary'},
@@ -274,6 +275,7 @@ const ACTION_FIELDS = {
     {name:'endDateTime', label:'End date/time (RFC3339)', path:'end.dateTime'},
     {name:'endDate', label:'...or end date (all-day)', path:'end.date'},
     {name:'endTimeZone', label:'End time zone', path:'end.timeZone'},
+    {name:'addMeetLink', label:'Add Google Meet video call', type:'checkbox'},
   ],
   deleteEvent: [
     {name:'calendarId', label:'Select Calendar', type:'resource', resourceType:'calendar', placeholder:'primary'},

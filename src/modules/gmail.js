@@ -30,7 +30,6 @@ module.exports = {
   requiredScopes: [
     'https://www.googleapis.com/auth/gmail.readonly',
     'https://www.googleapis.com/auth/gmail.send',
-    'https://www.googleapis.com/auth/gmail.modify',
   ],
 
   actions: {
@@ -109,37 +108,6 @@ module.exports = {
       },
     },
 
-    markAsRead: {
-      inputSchema: z.object({ messageId: z.string() }),
-      outputSchema: z.object({ success: z.boolean() }),
-      handler: async ({ connection, input }) => {
-        const gmail = gmailClient(connection);
-        await gmail.users.messages.modify({
-          userId: 'me',
-          id: input.messageId,
-          requestBody: { removeLabelIds: ['UNREAD'] },
-        });
-        return { success: true };
-      },
-    },
-
-    addLabel: {
-      inputSchema: z.object({ messageId: z.string(), labelId: z.string() }),
-      outputSchema: z.object({ success: z.boolean() }),
-      handler: async ({ connection, input }) => {
-        const gmail = gmailClient(connection);
-        await gmail.users.messages.modify({
-          userId: 'me',
-          id: input.messageId,
-          requestBody: { addLabelIds: [input.labelId] },
-        });
-        return { success: true };
-      },
-    },
-
-    // Resource loader for the "Select Label" dropdown on addLabel - both
-    // Gmail's built-in labels (INBOX, UNREAD, STARRED, ...) and any custom
-    // ones the account has created.
     listLabels: {
       inputSchema: z.object({}),
       outputSchema: z.object({ labels: z.array(z.any()) }),

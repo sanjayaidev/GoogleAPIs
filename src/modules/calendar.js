@@ -31,11 +31,12 @@ const eventTimeSchema = z.object({
 
 module.exports = {
   provider: 'google',
-  // calendar scopes + drive for listing calendars (needs full drive scope to access user's calendars)
+  // Note: previously also requested the restricted 'drive' scope, but
+  // nothing in this module calls the Drive API - calendarList.list() below
+  // only needs calendar.readonly. Dropped as unused.
   requiredScopes: [
     'https://www.googleapis.com/auth/calendar.events',
     'https://www.googleapis.com/auth/calendar.readonly',
-    'https://www.googleapis.com/auth/drive',
   ],
 
   actions: {

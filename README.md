@@ -24,8 +24,8 @@ Your own API key authenticates every call; OAuth connections are stored in Supab
 - Flows: `GET /flows`, `POST /flows`, `POST /flows/:id/run`, `DELETE /flows/:id` - the
   linear for-loop runner (`src/lib/flowRunner.js`), no engine, no branching graph, just
   sequential action calls with simple field-mapping and skip conditions
-- One fully-working module: **Gmail** (loadMails, sendMail, createDraft, reply, markAsRead,
-  addLabel, + a newMail poll trigger)
+- One fully-working module: **Gmail** (sendMail, createDraft, reply - send-only, no restricted
+  scopes; see the "Restricted vs sensitive" note below for why inbox reading was removed)
 - Six more modules, same shape, same OAuth flow: **Calendar**, **Sheets**, **Docs**, **Drive**,
   and **Forms** - see below for scopes and access notes.
 
@@ -112,16 +112,22 @@ The OAuth flow automatically requests exactly the scopes a module declares (plus
 
 | Module | Actions | Scopes |
 |---|---|---|
-| `gmail` | loadMails, sendMail, createDraft, reply, markAsRead, addLabel, listLabels | gmail.readonly, gmail.send, gmail.modify |
+| `gmail` | sendMail, createDraft, reply | gmail.send |
 | `calendar` | listCalendars, listEvents, createEvent, updateEvent, deleteEvent | calendar.events, calendar.readonly |
-| `sheets` | createSpreadsheet, readRange, appendRow, updateRange, clearRange | spreadsheets |
-| `docs` | listDocuments, createDocument, getDocument, appendText, replaceAllText | documents, drive.metadata.readonly |
-| `drive` | listFiles, getFile, uploadFile, createFolder, deleteFile, shareFile | drive (full - narrow to `drive.file` if you don't need to touch a user's existing files) |
-| `forms` | createForm, getForm, addQuestion, listResponses | forms.body, forms.responses.readonly |
+| `sheets` | createSpreadsheet, readRange, appendRow, updateRange, clearRange, listSpreadsheets, listSheets, getRow, deleteRow | spreadsheets, drive.readonly |
+| `docs` | listDocuments, createDocument, getDocument, appendText, replaceAllText | documents, drive.readonly |
+| `drive` | listFiles, getFile, uploadFile, createFolder, deleteFile, shareFile | drive (full) |
+| `forms` | createForm, getForm, addQuestion, listResponses, shareForm | forms.body, forms.responses.readonly, drive (full - shareForm) |
 
-**Forms access note:** `forms.responses.readonly` and `forms.body` are Google *restricted* scopes,
-which means a production OAuth app (past 100 test users) needs to go through Google's sensitive-
-scope verification before general users can connect. `drive` (full) is similarly restricted.
+**Restricted vs sensitive:** only `drive` (full) and `drive.readonly` are *restricted* scopes requiring
+an annual ADA-CASA security assessment - confirmed against the actual OAuth consent screen scope
+classifications. `calendar.readonly`, `calendar.events`, `documents`, `spreadsheets`,
+`forms.body`, `forms.responses.readonly`, and `gmail.send` are *sensitive* (standard verification,
+no CASA). `gmail.readonly` is restricted and was dropped entirely - inbox reading (lead capture)
+now happens outside this app via a Gmail -> Google Sheets Zap, consumed here through the `sheets`
+module's `rowChange` webhook trigger instead. `drive`/`drive.readonly` stay because Drive- and
+Forms-sharing functionality genuinely needs them (folder creation, arbitrary file access, form
+sharing via `drive.permissions.create`) - CASA AL1 is required for this app as a result.
 
 ## Adding another module
 

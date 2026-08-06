@@ -27,38 +27,14 @@ function gmailClient(connection) {
 
 module.exports = {
   provider: 'google',
+  // gmail.readonly (restricted, requires CASA) removed on purpose - this
+  // app no longer reads the inbox directly. Inbound lead capture is handled
+  // upstream by a Gmail -> Google Sheets Zap; this module only sends mail.
   requiredScopes: [
-    'https://www.googleapis.com/auth/gmail.readonly',
     'https://www.googleapis.com/auth/gmail.send',
   ],
 
   actions: {
-    loadMails: {
-      inputSchema: z.object({
-        query: z.string().optional().default(''),
-        maxResults: z.number().int().min(1).max(50).optional().default(10),
-      }),
-      outputSchema: z.object({ messages: z.array(z.any()) }),
-      handler: async ({ connection, input }) => {
-        const gmail = gmailClient(connection);
-        const list = await gmail.users.messages.list({
-          userId: 'me',
-          q: input.query,
-          maxResults: input.maxResults,
-        });
-
-        const messages = await Promise.all(
-          (list.data.messages || []).map(async (m) => {
-            const full = await gmail.users.messages.get({ userId: 'me', id: m.id, format: 'metadata', metadataHeaders: ['From', 'Subject', 'Date'] });
-            const headers = Object.fromEntries((full.data.payload.headers || []).map((h) => [h.name, h.value]));
-            return { id: m.id, threadId: m.threadId, snippet: full.data.snippet, from: headers.From, subject: headers.Subject, date: headers.Date };
-          })
-        );
-
-        return { messages };
-      },
-    },
-
     sendMail: {
       inputSchema: z.object({
         to: z.string().email(),
@@ -108,33 +84,12 @@ module.exports = {
       },
     },
 
-    listLabels: {
-      inputSchema: z.object({}),
-      outputSchema: z.object({ labels: z.array(z.any()) }),
-      handler: async ({ connection }) => {
-        const gmail = gmailClient(connection);
-        const res = await gmail.users.labels.list({ userId: 'me' });
-        return { labels: res.data.labels || [] };
-      },
-    },
   },
 
-  triggers: {
-    // Polling-based for v1 simplicity (see roadmap discussion re: Pub/Sub push later).
-    newMail: {
-      outputSchema: z.object({ messages: z.array(z.any()) }),
-      poll: async ({ connection, lastCheckedAt }) => {
-        const gmail = gmailClient(connection);
-        const afterEpoch = Math.floor(new Date(lastCheckedAt).getTime() / 1000);
-        const list = await gmail.users.messages.list({
-          userId: 'me',
-          q: `after:${afterEpoch}`,
-          maxResults: 20,
-        });
-        return { messages: list.data.messages || [] };
-      },
-    },
-  },
+  // No triggers here anymore - newMail (inbox polling) required
+  // gmail.readonly. Inbound lead capture now comes in via a Sheets
+  // rowChange webhook trigger (see sheets.js) fed by an external
+  // Gmail -> Sheets Zap, so this module stays send-only.
 };
 
 function makeRawMessage({ to, subject, body }) {

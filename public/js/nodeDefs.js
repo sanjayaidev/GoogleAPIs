@@ -13,32 +13,14 @@
 const NODE_DEFS = {
   gmail: {
     label: 'Gmail', icon: '✉️', color: '#ea4335',
-    triggers: [
-      { id: 'newMail', label: 'On new email', fields: [],
-        outputFields: [
-          { label: 'Message ID', path: 'messages.0.id' },
-          { label: 'Thread ID', path: 'messages.0.threadId' },
-          { label: 'From', path: 'messages.0.from' },
-          { label: 'Subject', path: 'messages.0.subject' },
-          { label: 'Snippet', path: 'messages.0.snippet' },
-          { label: 'Date', path: 'messages.0.date' },
-        ],
-      },
-    ],
+    // No triggers here anymore - "On new email" (newMail) required the
+    // restricted gmail.readonly scope. Inbound mail now comes in via an
+    // external Gmail -> Sheets Zap + the Sheets "rowChange" trigger.
+    triggers: [],
     actions: [
-      { id: 'loadMails', label: 'Search / load emails', fields: [
-        { name: 'query', label: 'Search query', placeholder: 'is:unread' },
-        { name: 'maxResults', label: 'Max results', placeholder: '10', type: 'number' },
-      ],
-        outputFields: [
-          { label: 'Message ID', path: 'messages.0.id' },
-          { label: 'Thread ID', path: 'messages.0.threadId' },
-          { label: 'From', path: 'messages.0.from' },
-          { label: 'Subject', path: 'messages.0.subject' },
-          { label: 'Snippet', path: 'messages.0.snippet' },
-          { label: 'Date', path: 'messages.0.date' },
-        ],
-      },
+      // "Search / load emails" (loadMails) and "List labels" (listLabels)
+      // removed - both required gmail.readonly (restricted). This module
+      // is now send-only.
       { id: 'sendMail', label: 'Send email', fields: [
         { name: 'to', label: 'To' }, { name: 'subject', label: 'Subject' },
         { name: 'body', label: 'Body', type: 'textarea' },
@@ -59,7 +41,12 @@ const NODE_DEFS = {
         ],
       },
       { id: 'reply', label: 'Reply to thread', fields: [
-        { name: 'threadId', label: 'Select Email (thread)', type: 'resource', resourceType: 'gmailThread' },
+        // threadId was a resource-picker backed by loadMails - that action
+        // is gone (needed gmail.readonly), so this is a plain text field
+        // now. The thread ID should come from wherever the lead/thread
+        // reference originates upstream (e.g. the Sheets row from the
+        // Gmail -> Sheets Zap).
+        { name: 'threadId', label: 'Thread ID' },
         { name: 'to', label: 'To' },
         { name: 'subject', label: 'Subject' }, { name: 'body', label: 'Body', type: 'textarea' },
       ],
@@ -69,6 +56,9 @@ const NODE_DEFS = {
           { label: 'Status', path: 'status' },
         ],
       },
+      // markAsRead/addLabel were already stubs with no matching backend
+      // action before this patch (pre-existing gap, unrelated to scopes) -
+      // left as-is, not touched here.
       { id: 'markAsRead', label: 'Mark as read', fields: [
         { name: 'messageId', label: 'Select Email', type: 'resource', resourceType: 'gmailMessage' },
       ],
@@ -85,12 +75,6 @@ const NODE_DEFS = {
           { label: 'Message ID', path: 'messageId' },
           { label: 'Label ID', path: 'labelId' },
           { label: 'Status', path: 'status' },
-        ],
-      },
-      // Resource loader actions for dropdowns
-      { id: 'listLabels', label: 'List labels (for dropdown)', fields: [],
-        outputFields: [
-          { label: 'Labels', path: 'labels' },
         ],
       },
     ],
@@ -270,6 +254,15 @@ const NODE_DEFS = {
         outputFields: [
           { label: 'Response ID', path: 'responses.0.responseId' },
           { label: 'Submit Time', path: 'responses.0.submitTime' },
+        ],
+      },
+      { id: 'shareForm', label: 'Share form', fields: [
+        { name: 'formId', label: 'Select Form', type: 'resource', resourceType: 'form' },
+        { name: 'email', label: 'Share with (email)' },
+        { name: 'role', label: 'Access level', type: 'select', options: ['reader', 'commenter', 'writer'] },
+      ],
+        outputFields: [
+          { label: 'Permission ID', path: 'permissionId' },
         ],
       },
     ],

@@ -138,6 +138,28 @@ module.exports = {
         return { responses: res.data.responses || [] };
       },
     },
+
+    // Forms has no native sharing endpoint - a Form is a Drive file under
+    // the hood, so sharing goes through Drive's permissions API. This is
+    // what backs the full 'drive' (write) scope justification, alongside
+    // drive.js's createFolder/getFile.
+    shareForm: {
+      inputSchema: z.object({
+        formId: z.string(),
+        email: z.string().email(),
+        role: z.enum(['reader', 'commenter', 'writer']).optional().default('reader'),
+      }),
+      outputSchema: z.object({ permissionId: z.string().optional() }),
+      handler: async ({ connection, input }) => {
+        const drive = google.drive({ version: 'v3', auth: getOAuthClient(connection) });
+        const res = await drive.permissions.create({
+          fileId: input.formId,
+          requestBody: { type: 'user', role: input.role, emailAddress: input.email },
+          fields: 'id',
+        });
+        return { permissionId: res.data.id };
+      },
+    },
   },
 
   triggers: {

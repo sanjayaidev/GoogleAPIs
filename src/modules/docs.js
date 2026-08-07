@@ -38,13 +38,10 @@ module.exports = {
   provider: 'google',
   requiredScopes: [
     'https://www.googleapis.com/auth/documents',
-    // drive.readonly (not drive.metadata.readonly) - used for both the
-    // documentChanged trigger's modifiedTime poll and the file picker
-    // (listDocuments/getDocuments), matching the same read-only Drive
-    // browsing used by the Sheets picker. Read-only is sufficient since
-    // this module never writes to Drive directly (document edits go
-    // through the Docs API, not Drive).
-    'https://www.googleapis.com/auth/drive.readonly',
+    // drive.file (non-restricted). documentChanged and listDocuments/
+    // getDocuments now only see docs this app created via createDocument -
+    // not the user's whole Drive. Fits a "create then manage" workflow.
+    'https://www.googleapis.com/auth/drive.file',
   ],
 
   actions: {

@@ -18,14 +18,13 @@ function driveClient(connection) {
 
 module.exports = {
   provider: 'google',
-  // drive.file only sees files this app created/opened - broader than that
-  // requires the full drive scope, which needs Google's sensitive-scope
-  // verification for a production OAuth app. Using the full scope here so
-  // listFiles/shareFile work against a user's existing files out of the box;
-  // narrow this to drive.file if you don't need that and want to avoid
-  // verification review.
+  // drive.file (non-restricted) instead of the full drive scope (restricted,
+  // requires Google's CASA security assessment). listFiles/getFiles/
+  // getFolders/getFile/changedFile now only see files this app created via
+  // uploadFile/createFolder - not the user's whole Drive. Fits a "create
+  // then manage" workflow with an in-app file-creation UI.
   requiredScopes: [
-    'https://www.googleapis.com/auth/drive',
+    'https://www.googleapis.com/auth/drive.file',
   ],
 
   actions: {

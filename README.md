@@ -114,20 +114,23 @@ The OAuth flow automatically requests exactly the scopes a module declares (plus
 |---|---|---|
 | `gmail` | sendMail, createDraft, reply | gmail.send |
 | `calendar` | listCalendars, listEvents, createEvent, updateEvent, deleteEvent | calendar.events, calendar.readonly |
-| `sheets` | createSpreadsheet, readRange, appendRow, updateRange, clearRange, listSpreadsheets, listSheets, getRow, deleteRow | spreadsheets, drive.readonly |
-| `docs` | listDocuments, createDocument, getDocument, appendText, replaceAllText | documents, drive.readonly |
-| `drive` | listFiles, getFile, uploadFile, createFolder, deleteFile, shareFile | drive (full) |
-| `forms` | createForm, getForm, addQuestion, listResponses, shareForm | forms.body, forms.responses.readonly, drive (full - shareForm) |
+| `sheets` | createSpreadsheet, readRange, appendRow, updateRange, clearRange, listSpreadsheets, listSheets, getRow, deleteRow | spreadsheets, drive.file |
+| `docs` | listDocuments, createDocument, getDocument, appendText, replaceAllText | documents, drive.file |
+| `drive` | listFiles, getFile, uploadFile, createFolder, deleteFile, shareFile | drive.file |
+| `forms` | createForm, getForm, addQuestion, listResponses, shareForm | forms.body, forms.responses.readonly, drive.file |
 
-**Restricted vs sensitive:** only `drive` (full) and `drive.readonly` are *restricted* scopes requiring
-an annual ADA-CASA security assessment - confirmed against the actual OAuth consent screen scope
-classifications. `calendar.readonly`, `calendar.events`, `documents`, `spreadsheets`,
-`forms.body`, `forms.responses.readonly`, and `gmail.send` are *sensitive* (standard verification,
-no CASA). `gmail.readonly` is restricted and was dropped entirely - inbox reading (lead capture)
-now happens outside this app via a Gmail -> Google Sheets Zap, consumed here through the `sheets`
-module's `rowChange` webhook trigger instead. `drive`/`drive.readonly` stay because Drive- and
-Forms-sharing functionality genuinely needs them (folder creation, arbitrary file access, form
-sharing via `drive.permissions.create`) - CASA AL1 is required for this app as a result.
+**No restricted scopes.** Every Drive-touching module uses `drive.file` (sensitive, not restricted)
+- this app never needs the ADA-CASA security assessment. The trade-off: `listFiles`/
+`listSpreadsheets`/`listDocuments`/`listForms`/`getFile` only ever see files this app itself
+created (via `uploadFile`/`createFolder`/`createSpreadsheet`/`createDocument`/`createForm`) - they
+can't browse a user's pre-existing Drive content. That fits a "create the file through the app,
+then manage it" workflow - the frontend should always create spreadsheets/docs/forms/files through
+this app's own create actions rather than expecting users to link something that already existed
+outside it.
+
+`gmail.readonly` was dropped entirely too - inbox reading (lead capture) happens outside this app
+via a Gmail -> Google Sheets Zap, consumed here through the `sheets` module's `rowChange` webhook
+trigger instead.
 
 ## Adding another module
 

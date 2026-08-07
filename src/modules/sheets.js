@@ -21,13 +21,14 @@ const cellValue = z.union([z.string(), z.number(), z.boolean(), z.null()]);
 
 module.exports = {
   provider: 'google',
-  // spreadsheets for cell/values operations + drive.readonly for the file
-  // picker (listSpreadsheets). Read-only browsing is sufficient here since
-  // this module never creates/deletes/shares Drive files directly - full
-  // 'drive' write access isn't needed for picking an existing spreadsheet.
+  // spreadsheets for cell/values operations + drive.file (non-restricted).
+  // listSpreadsheets now only returns spreadsheets this app created via
+  // createSpreadsheet - not the user's whole Drive. Since the plan is a
+  // simple in-app "create spreadsheet" UI rather than browsing pre-existing
+  // ones, this is a clean fit - no restricted scope needed.
   requiredScopes: [
     'https://www.googleapis.com/auth/spreadsheets',
-    'https://www.googleapis.com/auth/drive.readonly',
+    'https://www.googleapis.com/auth/drive.file',
   ],
 
   actions: {

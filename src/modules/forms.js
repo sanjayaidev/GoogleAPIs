@@ -17,11 +17,14 @@ function formsClient(connection) {
 
 module.exports = {
   provider: 'google',
-  // forms scopes + drive for listing forms (needs full drive scope to access user's forms)
+  // forms scopes + drive.file (non-restricted). listForms and shareForm now
+  // only work on forms this app created via createForm - full Drive access
+  // isn't needed since a form your own API created is already a drive.file-
+  // scoped resource, including for permissions.create (sharing).
   requiredScopes: [
     'https://www.googleapis.com/auth/forms.body',
     'https://www.googleapis.com/auth/forms.responses.readonly',
-    'https://www.googleapis.com/auth/drive',
+    'https://www.googleapis.com/auth/drive.file',
   ],
 
   actions: {
